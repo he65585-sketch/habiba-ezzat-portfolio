@@ -1,0 +1,721 @@
+/* ==========================================================================
+   Habiba Ezzat — Refined Motion & Micro-Interaction Layer
+   Preserves original layout, palette, typography, and identity 100%.
+   Strictly animates GPU-composited properties (transform, opacity, clip-path, filter).
+   ========================================================================== */
+
+:root {
+  --he-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --he-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --he-shadow-card: 0 22px 48px -24px rgba(25, 25, 25, 0.22);
+  --he-shadow-btn: 0 12px 28px -12px rgba(25, 25, 25, 0.28);
+}
+
+[data-theme="dark"] {
+  --he-shadow-card: 0 26px 56px -24px rgba(0, 0, 0, 0.62);
+  --he-shadow-btn: 0 14px 32px -12px rgba(0, 0, 0, 0.68);
+}
+
+/* ---------- 1. Subtle Ambient Background Layer ---------- */
+.he-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.he-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.he-bg-wash {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 46% 38% at 18% 22%, rgba(255, 252, 248, 0.62) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 46% at 84% 72%, rgba(188, 165, 146, 0.36) 0%, transparent 70%),
+    linear-gradient(120deg, transparent 28%, rgba(255, 252, 248, 0.2) 50%, transparent 72%);
+  will-change: transform;
+  animation: heWashSweep 24s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] .he-bg-wash {
+  background:
+    radial-gradient(ellipse 46% 38% at 18% 22%, rgba(201, 167, 139, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 46% at 84% 72%, rgba(138, 108, 86, 0.12) 0%, transparent 70%),
+    linear-gradient(120deg, transparent 28%, rgba(247, 243, 240, 0.04) 50%, transparent 72%);
+}
+
+@keyframes heWashSweep {
+  0% { transform: translate3d(-3%, -2%, 0) rotate(-1deg) scale(1); }
+  50% { transform: translate3d(2.5%, 3.5%, 0) rotate(0.8deg) scale(1.03); }
+  100% { transform: translate3d(5%, -2.5%, 0) rotate(1.5deg) scale(1.02); }
+}
+
+/* Stacking context keeping exact original surfaces intact */
+main,
+.site-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.band {
+  background: rgba(247, 243, 240, 0.78) !important;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+[data-theme="dark"] .band {
+  background: rgba(32, 30, 29, 0.78) !important;
+}
+
+/* Smooth cross-page navigation settle */
+body.he-page-leaving main {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 220ms var(--he-ease), transform 220ms var(--he-ease);
+}
+
+/* ---------- 2. Header Scroll Elevation & Progress Hairline ---------- */
+.site-header {
+  transition:
+    background 280ms var(--he-ease),
+    border-color 280ms var(--he-ease),
+    box-shadow 320ms var(--he-ease);
+}
+
+.site-header.is-scrolled {
+  box-shadow: 0 10px 30px -22px rgba(25, 25, 25, 0.35);
+}
+
+[data-theme="dark"] .site-header.is-scrolled {
+  box-shadow: 0 12px 34px -20px rgba(0, 0, 0, 0.72);
+}
+
+.he-scroll-progress {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: -1px;
+  height: 1.5px;
+  width: 100%;
+  background: var(--text);
+  opacity: 0.48;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+[dir="rtl"] .he-scroll-progress {
+  transform-origin: right center;
+}
+
+/* ---------- 3. Hero & Subpage Entrance Choreography ---------- */
+.he-hero-animate {
+  will-change: transform, opacity, clip-path;
+}
+
+.he-motion-ready .he-hero-item {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 760ms var(--he-ease-spring),
+    transform 820ms var(--he-ease-spring);
+}
+
+.he-motion-ready .he-hero-mask {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    opacity 680ms var(--he-ease-spring),
+    transform 880ms var(--he-ease-spring),
+    clip-path 880ms var(--he-ease-spring);
+}
+
+.he-motion-ready .he-hero-curtain {
+  clip-path: inset(12% 0 0 0 round 12px);
+  opacity: 0;
+  transition:
+    opacity 620ms var(--he-ease),
+    clip-path 1050ms var(--he-ease-spring);
+}
+
+.he-motion-ready .he-hero-curtain img {
+  transform: scale(1.09);
+  transition: transform 1300ms var(--he-ease-spring);
+}
+
+.he-hero-entered .he-hero-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.he-hero-entered .he-hero-mask {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  clip-path: inset(0 0 -10% 0);
+}
+
+.he-hero-entered .he-hero-curtain {
+  clip-path: inset(0 0 0 0 round 12px);
+  opacity: 1;
+}
+
+.he-hero-entered .he-hero-curtain img {
+  transform: scale(1);
+}
+
+/* Strip subtle entrance */
+.he-motion-ready .strip__item.he-strip-item {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 540ms var(--he-ease),
+    transform 580ms var(--he-ease-spring);
+}
+
+.he-hero-entered .strip__item.he-strip-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ---------- 4. Scroll-Triggered Reveal & Section Transitions ---------- */
+.he-motion-ready [data-he-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 680ms var(--he-ease),
+    transform 760ms var(--he-ease-spring);
+  will-change: transform, opacity;
+}
+
+.he-motion-ready [data-he-reveal="subtle"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 580ms var(--he-ease),
+    transform 660ms var(--he-ease-spring);
+}
+
+.he-motion-ready [data-he-reveal="scale"] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.975);
+  transition:
+    opacity 720ms var(--he-ease),
+    transform 820ms var(--he-ease-spring);
+}
+
+.he-motion-ready [data-he-reveal].is-inview {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Animated section hairline dividers drawing across on enter */
+.he-section-line {
+  position: relative;
+}
+
+.he-motion-ready .he-section-line::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 980ms var(--he-ease-spring);
+  pointer-events: none;
+}
+
+[dir="rtl"] .he-motion-ready .he-section-line::before {
+  transform-origin: right center;
+}
+
+.he-motion-ready .he-section-line.is-inview::before {
+  transform: scaleX(1);
+}
+
+/* Subtle horizontal rule inside soonpanel */
+.he-motion-ready .soonpanel__rule {
+  transform-origin: center;
+  transform: scaleX(0);
+  transition: transform 820ms var(--he-ease-spring) 120ms;
+}
+
+.he-motion-ready .soonpanel.is-inview .soonpanel__rule {
+  transform: scaleX(1);
+}
+
+/* Continuous gentle scroll-parallax wrapper */
+.hero__photo {
+  overflow: hidden;
+  will-change: transform;
+}
+
+/* ---------- 5. Tactile Hover Micro-Interactions ---------- */
+
+/* Brand mark */
+.brand {
+  transition: opacity 200ms var(--he-ease), transform 260ms var(--he-ease-spring);
+}
+
+.brand:hover {
+  opacity: 0.84;
+}
+
+.brand:hover .brand__logo {
+  transform: scale(1.045);
+}
+
+.brand__logo {
+  transition: transform 320ms var(--he-ease-spring);
+}
+
+/* Navigation links sliding underline */
+.nav__link {
+  position: relative;
+  transition: color 220ms var(--he-ease), background 220ms var(--he-ease);
+}
+
+.nav__link::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-inline-end: 10px;
+  bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms var(--he-ease-spring);
+  pointer-events: none;
+}
+
+[dir="rtl"] .nav__link::after {
+  transform-origin: right center;
+}
+
+.nav__link:hover::after {
+  transform: scaleX(1);
+}
+
+.nav__link[aria-current="true"]::after {
+  transform: scaleX(0);
+}
+
+/* Header Contact link & Arrow glide */
+.header__contact .arrow,
+.link-arrow .arrow,
+.card__meta .arrow,
+.btn .arrow {
+  display: inline-block;
+  transition: transform 260ms var(--he-ease-spring);
+}
+
+.header__contact:hover .arrow,
+.link-arrow:hover .arrow,
+.card:hover .card__meta .arrow,
+.btn:hover .arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+[dir="rtl"] .header__contact:hover .arrow,
+[dir="rtl"] .link-arrow:hover .arrow,
+[dir="rtl"] .card:hover .card__meta .arrow,
+[dir="rtl"] .btn:hover .arrow {
+  transform: translate3d(-4px, 0, 0);
+}
+
+.link-arrow {
+  position: relative;
+  transition: opacity 220ms var(--he-ease);
+}
+
+/* Buttons tactile lift & subtle sheen */
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms var(--he-ease-spring),
+    box-shadow 260ms var(--he-ease),
+    background 220ms var(--he-ease),
+    color 220ms var(--he-ease),
+    border-color 220ms var(--he-ease);
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 75%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 620ms var(--he-ease);
+  pointer-events: none;
+}
+
+.btn:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: var(--he-shadow-btn);
+}
+
+.btn:hover::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+.btn:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+  box-shadow: none;
+}
+
+.icon-btn,
+.lang {
+  transition:
+    transform 220ms var(--he-ease-spring),
+    background 220ms var(--he-ease),
+    border-color 220ms var(--he-ease),
+    color 220ms var(--he-ease);
+}
+
+.icon-btn:hover,
+.lang:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.icon-btn:active,
+.lang:active {
+  transform: scale(0.94);
+}
+
+/* Project Cards */
+.card {
+  transition:
+    transform 420ms var(--he-ease-spring),
+    box-shadow 420ms var(--he-ease);
+  will-change: transform;
+}
+
+.card:hover {
+  transform: translate3d(0, -6px, 0);
+}
+
+.card__media {
+  overflow: hidden;
+  transition: box-shadow 420ms var(--he-ease);
+}
+
+.card:hover .card__media {
+  box-shadow: var(--he-shadow-card);
+}
+
+.card__img {
+  transition: transform 760ms var(--he-ease-spring);
+  will-change: transform;
+}
+
+.card:hover .card__img {
+  transform: scale(1.045);
+}
+
+.card__num {
+  transition: transform 360ms var(--he-ease-spring), opacity 320ms var(--he-ease);
+}
+
+.card:hover .card__num {
+  transform: translate3d(0, -3px, 0);
+}
+
+.card__title {
+  transition: opacity 240ms var(--he-ease);
+}
+
+/* Service list rows */
+.svc-list li {
+  transition:
+    transform 300ms var(--he-ease-spring),
+    background 260ms var(--he-ease),
+    border-color 260ms var(--he-ease);
+}
+
+.svc-list li:hover {
+  transform: translate3d(6px, 0, 0);
+}
+
+[dir="rtl"] .svc-list li:hover {
+  transform: translate3d(-6px, 0, 0);
+}
+
+.svc-list li .n {
+  transition: transform 300ms var(--he-ease-spring), color 240ms var(--he-ease);
+}
+
+.svc-list li:hover .n {
+  color: var(--text);
+}
+
+/* Steps, Skills & Entries */
+.step,
+.skill {
+  transition: transform 340ms var(--he-ease-spring);
+}
+
+.step:hover,
+.skill:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.entry,
+.tl__item,
+.svc__item {
+  transition: opacity 260ms var(--he-ease), transform 320ms var(--he-ease-spring);
+}
+
+.entry:hover .entry__title,
+.tl__item:hover .tl__what {
+  transform: translate3d(3px, 0, 0);
+}
+
+[dir="rtl"] .entry:hover .entry__title,
+[dir="rtl"] .tl__item:hover .tl__what {
+  transform: translate3d(-3px, 0, 0);
+}
+
+.entry__title,
+.tl__what {
+  transition: transform 300ms var(--he-ease-spring);
+}
+
+/* Certificate thumbnail */
+.cert__open {
+  overflow: hidden;
+  transition: transform 380ms var(--he-ease-spring), box-shadow 380ms var(--he-ease);
+}
+
+.cert__open:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: var(--he-shadow-card);
+}
+
+.cert__img {
+  transition: transform 640ms var(--he-ease-spring);
+}
+
+.cert__open:hover .cert__img {
+  transform: scale(1.03);
+}
+
+/* CTA mail link */
+.cta__mail {
+  transition: opacity 240ms var(--he-ease), transform 300ms var(--he-ease-spring);
+  display: inline-block;
+}
+
+.cta__mail:hover {
+  opacity: 0.72;
+  transform: translate3d(3px, 0, 0);
+}
+
+[dir="rtl"] .cta__mail:hover {
+  transform: translate3d(-3px, 0, 0);
+}
+
+/* Footer links */
+.footer__list a {
+  display: inline-block;
+  transition: transform 240ms var(--he-ease-spring), opacity 220ms var(--he-ease);
+}
+
+.footer__list a:hover {
+  transform: translate3d(4px, 0, 0);
+  opacity: 0.78;
+}
+
+[dir="rtl"] .footer__list a:hover {
+  transform: translate3d(-4px, 0, 0);
+}
+
+/* Case study phone mockups */
+.phone {
+  transition: transform 460ms var(--he-ease-spring), box-shadow 460ms var(--he-ease);
+}
+
+.phone:hover {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: var(--he-shadow-card);
+}
+
+/* Next project link */
+.next {
+  transition: transform 340ms var(--he-ease-spring), opacity 240ms var(--he-ease);
+}
+
+.next:hover {
+  transform: translate3d(4px, 0, 0);
+}
+
+[dir="rtl"] .next:hover {
+  transform: translate3d(-4px, 0, 0);
+}
+
+/* ---------- 6. Brand Logo Intro Splash (Auto-Dismisses) ---------- */
+.he-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--text);
+  padding: 24px;
+  opacity: 1;
+  visibility: visible;
+  cursor: pointer;
+  transition:
+    opacity 680ms var(--he-ease),
+    transform 820ms var(--he-ease-spring),
+    visibility 680ms var(--he-ease);
+  will-change: opacity, transform;
+}
+
+.he-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.035);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.he-splash__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.he-splash__ring {
+  position: absolute;
+  width: clamp(180px, 28vw, 250px);
+  height: clamp(180px, 28vw, 250px);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  opacity: 0;
+  transform: scale(0.76);
+  animation: heSplashRing 2.2s var(--he-ease-spring) 80ms forwards;
+  pointer-events: none;
+}
+
+@keyframes heSplashRing {
+  0% { opacity: 0; transform: scale(0.76); }
+  35% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0.28; transform: scale(1.16); }
+}
+
+.he-splash__logo-wrap {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.88);
+  filter: blur(6px);
+  animation: heSplashLogoIn 900ms var(--he-ease-spring) 60ms forwards;
+}
+
+@keyframes heSplashLogoIn {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.he-splash__logo {
+  width: clamp(118px, 18vw, 168px);
+  height: auto;
+  display: block;
+}
+
+.he-splash__logo--dark { display: none; }
+[data-theme="dark"] .he-splash__logo--light { display: none; }
+[data-theme="dark"] .he-splash__logo--dark { display: block; }
+
+.he-splash__line {
+  position: relative;
+  z-index: 1;
+  width: clamp(92px, 14vw, 132px);
+  height: 1.5px;
+  margin-top: 26px;
+  background: var(--line-soft);
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.he-splash__line::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--text);
+  opacity: 0.72;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: heSplashProgress 2.1s var(--he-ease) 180ms forwards;
+}
+
+[dir="rtl"] .he-splash__line::after {
+  transform-origin: right center;
+}
+
+@keyframes heSplashProgress {
+  to { transform: scaleX(1); }
+}
+
+/* ---------- 7. Accessibility: Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .he-bg-wash,
+  .he-splash__ring,
+  .he-splash__logo-wrap,
+  .he-splash__line::after {
+    animation: none !important;
+  }
+  .he-splash__logo-wrap {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .he-motion-ready [data-he-reveal],
+  .he-motion-ready .he-hero-item,
+  .he-motion-ready .he-hero-mask,
+  .he-motion-ready .he-hero-curtain,
+  .he-motion-ready .he-hero-curtain img,
+  .he-motion-ready .strip__item.he-strip-item,
+  .he-motion-ready .he-section-line::before,
+  .he-motion-ready .soonpanel__rule {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  .he-splash,
+  .btn,
+  .card,
+  .card__img,
+  .svc-list li,
+  .step,
+  .skill {
+    transition: none !important;
+  }
+}
