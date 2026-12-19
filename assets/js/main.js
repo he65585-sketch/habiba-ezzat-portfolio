@@ -130,6 +130,82 @@
     el.textContent = new Date().getFullYear();
   });
 
+  /* ---------- sticky header height, kept exact, so sections land clear of it ---------- */
+  var headerEl = document.querySelector('.site-header');
+
+  var headerH = 72;
+
+  function syncHeaderHeight() {
+    if (!headerEl) return;
+    var h = Math.round(headerEl.getBoundingClientRect().height);
+    if (h > 0) { headerH = h; root.style.setProperty('--header-h-live', h + 'px'); }
+  }
+
+  function headerOffset() {
+    return headerH + 16;
+  }
+
+  syncHeaderHeight();
+  window.addEventListener('load', syncHeaderHeight);
+  window.addEventListener('resize', syncHeaderHeight);
+  window.addEventListener('orientationchange', syncHeaderHeight);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncHeaderHeight).catch(function () {});
+  }
+  setTimeout(syncHeaderHeight, 400);
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* one steady glide, so a nav tap does not feel like it is crawling through the page */
+  function glideTo(target) {
+    var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var endY = Math.max(0, Math.min(maxY, target));
+    var startY = window.scrollY;
+    var dist = endY - startY;
+    if (reduceMotion || Math.abs(dist) < 4) {
+      window.scrollTo(0, endY);
+      return;
+    }
+    var dur = Math.min(680, Math.max(300, Math.abs(dist) * 0.35));
+    var prevBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    var t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      window.scrollTo(0, startY + dist * e);
+      if (p < 1) {
+        requestAnimationFrame(step);
+      } else {
+        window.scrollTo(0, endY);
+        root.style.scrollBehavior = prevBehavior;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- same-page links: whole section below the header, never half under it ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'), function (a) {
+    if (a.classList.contains('skip')) return;
+    a.addEventListener('click', function (ev) {
+      var href = a.getAttribute('href') || '';
+      var hash = href.slice(1);
+      if (!hash || hash === 'top') {
+        ev.preventDefault();
+        glideTo(0);
+        return;
+      }
+      var el = document.getElementById(hash);
+      if (!el) return;
+      ev.preventDefault();
+      syncHeaderHeight();
+      glideTo(el.getBoundingClientRect().top + window.scrollY - headerOffset());
+      if (history.replaceState) history.replaceState(null, '', '#' + hash);
+      closeMenu();
+    });
+  });
+
   /* ---------- one-page nav: highlight the section in view ---------- */
   var navLinks = document.querySelectorAll('.nav__link[data-sec]');
   var secs = [];
@@ -138,38 +214,59 @@
     if (el) secs.push({ link: a, el: el });
   });
   if (secs.length) {
-    var ticking = false;
-    var markCurrent = function () {
-      ticking = false;
-      var hdrEl = document.querySelector('.site-header');
-      var headerH = hdrEl ? hdrEl.getBoundingClientRect().height : 72;
-      var y = window.scrollY + headerH + 24;
-      var current = secs[0];
-      for (var i = 0; i < secs.length; i++) {
-        if (secs[i].el.getBoundingClientRect().top + window.scrollY <= y) current = secs[i];
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        current = secs[secs.length - 1];
-      }
-      Array.prototype.forEach.call(navLinks, function (a) { a.removeAttribute('aria-current'); });
-      current.link.setAttribute('aria-current', 'true');
+    var activeLink = null;
+    var secTops = [];
+    var docMax = 0;
+
+    /* Section offsets are measured once, and again only when layout changes.
+       Nothing here reads layout inside a scroll frame. */
+    function measureSections() {
+      secTops = secs.map(function (s) { return s.el.getBoundingClientRect().top + window.scrollY; });
+      docMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    function paintCurrent() {
+      var y = window.scrollY + headerOffset() + 24;
+      var idx = 0;
+      for (var i = 0; i < secTops.length; i++) { if (secTops[i] <= y) idx = i; }
+      if (window.scrollY >= docMax - 4) idx = secTops.length - 1;
+      var link = secs[idx].link;
+      if (link === activeLink) return;
+      if (activeLink) activeLink.removeAttribute('aria-current');
+      link.setAttribute('aria-current', 'true');
+      activeLink = link;
       navSync();
-    };
+    }
+
+    var spyTick = false;
     window.addEventListener('scroll', function () {
-      if (ticking) return;
-      ticking = true;
-      setTimeout(function () { ticking = false; markCurrent(); }, 60);
+      if (spyTick) return;
+      spyTick = true;
+      requestAnimationFrame(function () { spyTick = false; paintCurrent(); });
     }, { passive: true });
-    window.addEventListener('resize', markCurrent);
-    markCurrent();
+    window.addEventListener('resize', function () { measureSections(); paintCurrent(); });
+    window.addEventListener('load', function () { measureSections(); paintCurrent(); });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { measureSections(); paintCurrent(); }).catch(function () {});
+    }
+    setTimeout(function () { measureSections(); paintCurrent(); }, 400);
+    measureSections();
+    paintCurrent();
   }
 
   /* ---------- nav pill: edge fades + keep the active item in view ---------- */
   var navPill = document.querySelector('.nav');
 
+  var navMax = 0;
+
+  function measureNav() {
+    if (!navPill) return;
+    navMax = navPill.scrollWidth - navPill.clientWidth;
+  }
+
   function navFades() {
     if (!navPill) return;
-    var max = navPill.scrollWidth - navPill.clientWidth;
+    var max = navMax;
     if (max <= 2) {
       navPill.classList.remove('is-scrollable');
       navPill.style.removeProperty('--fl');
@@ -191,20 +288,27 @@
   function navSync() {
     if (!navPill) return;
     navFades();
-    if (navPill.scrollWidth - navPill.clientWidth <= 2) return;
+    if (navMax <= 2) return;
     var cur = navPill.querySelector('[aria-current]');
     if (!cur) return;
     var nb = navPill.getBoundingClientRect();
     var cb = cur.getBoundingClientRect();
+    /* only nudge the pill when the active item is about to leave the visible band,
+       so ordinary scrolling never drags it around */
+    if (cb.left >= nb.left + 28 && cb.right <= nb.right - 28) return;
     var delta = (cb.left + cb.width / 2) - (nb.left + nb.width / 2);
-    if (Math.abs(delta) < 2) return;
     navPill.scrollBy({ left: delta, behavior: 'smooth' });
   }
 
   if (navPill) {
     navPill.addEventListener('scroll', navFades, { passive: true });
-    window.addEventListener('resize', function () { navFades(); });
-    window.addEventListener('load', navFades);
+    window.addEventListener('resize', function () { measureNav(); navFades(); });
+    window.addEventListener('load', function () { measureNav(); navFades(); });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { measureNav(); navFades(); }).catch(function () {});
+    }
+    setTimeout(function () { measureNav(); navFades(); }, 400);
+    measureNav();
     navFades();
     navSync();
   }
@@ -291,52 +395,45 @@
   'use strict';
   var el = document.getElementById('splash');
   if (!el) return;
+  var HOLD = 1250; /* ms the logo stays on screen once it is actually painted */
   var logo = el.querySelector('.splash__logo');
-  var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
   var done = false;
-  var HOLD = 1250;  /* ms the logo stays on screen */
-  var CAP = 2000;   /* ms we wait for the logo and the stylesheet */
 
   function clear(fade) {
     if (done) return;
     done = true;
     document.documentElement.classList.remove('is-splashing');
     if (!fade) { if (el.parentNode) el.parentNode.removeChild(el); return; }
-    el.classList.remove('is-in');
     el.classList.add('is-out');
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
-  }
-
-  function show(staticScreen) {
-    if (done) return;
-    document.documentElement.classList.add('is-splashing');
-    if (staticScreen) el.classList.add('is-static');
-    el.classList.add('is-on');
-    void el.offsetWidth;
-    if (getComputedStyle(el).display === 'none') { clear(false); return; }
-    requestAnimationFrame(function () {
-      el.classList.add('is-in');
-      setTimeout(function () { clear(!staticScreen); }, HOLD);
-    });
   }
 
   var reduce = false;
   try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
 
-  /* Poll instead of listening for events: the image or the stylesheet may already
-     have finished before this script runs, and a missed event would mean no splash. */
-  var t0 = Date.now();
-  function ready() {
-    var logoOk = !!(logo && logo.complete && logo.naturalWidth);
-    var cssOk = !!document.getElementById('splash-css') || !!(link && link.sheet);
-    return logoOk && cssOk;
+  /* The overlay is already painted by the inline CSS that ships in the head, so it is
+     on screen from the first frame. Hold it only once the logo itself has decoded,
+     otherwise the first thing on a phone is a dark screen with an empty ring. */
+  function whenLogoReady(cb) {
+    if (!logo) return cb();
+    var fired = false;
+    function go() { if (fired) return; fired = true; cb(); }
+    function decoded() {
+      if (logo.decode) { logo.decode().then(go).catch(go); } else { go(); }
+    }
+    if (logo.complete && logo.naturalWidth) { decoded(); return; }
+    logo.addEventListener('load', decoded, { once: true });
+    logo.addEventListener('error', go, { once: true });
+    setTimeout(go, 1200);
   }
-  function tick() {
-    if (done) return;
-    if (ready()) { show(reduce); return; }
-    if (Date.now() - t0 > CAP) { clear(false); return; }
-    setTimeout(tick, 60);
-  }
-  if (!logo) { clear(false); return; }
-  tick();
+
+  whenLogoReady(function () {
+    document.documentElement.classList.add('is-splashing');
+    el.classList.add('is-ready');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setTimeout(function () { clear(!reduce); }, HOLD);
+      });
+    });
+  });
 })();
