@@ -285,3 +285,58 @@
   } catch (e) {}
 
 })();
+
+/* ---------- intro splash (home page only) ---------- */
+(function () {
+  'use strict';
+  var el = document.getElementById('splash');
+  if (!el) return;
+  var logo = el.querySelector('.splash__logo');
+  var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
+  var done = false;
+  var HOLD = 1250;  /* ms the logo stays on screen */
+  var CAP = 2000;   /* ms we wait for the logo and the stylesheet */
+
+  function clear(fade) {
+    if (done) return;
+    done = true;
+    document.documentElement.classList.remove('is-splashing');
+    if (!fade) { if (el.parentNode) el.parentNode.removeChild(el); return; }
+    el.classList.remove('is-in');
+    el.classList.add('is-out');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+  }
+
+  function show(staticScreen) {
+    if (done) return;
+    document.documentElement.classList.add('is-splashing');
+    if (staticScreen) el.classList.add('is-static');
+    el.classList.add('is-on');
+    void el.offsetWidth;
+    if (getComputedStyle(el).display === 'none') { clear(false); return; }
+    requestAnimationFrame(function () {
+      el.classList.add('is-in');
+      setTimeout(function () { clear(!staticScreen); }, HOLD);
+    });
+  }
+
+  var reduce = false;
+  try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+
+  /* Poll instead of listening for events: the image or the stylesheet may already
+     have finished before this script runs, and a missed event would mean no splash. */
+  var t0 = Date.now();
+  function ready() {
+    var logoOk = !!(logo && logo.complete && logo.naturalWidth);
+    var cssOk = !!document.getElementById('splash-css') || !!(link && link.sheet);
+    return logoOk && cssOk;
+  }
+  function tick() {
+    if (done) return;
+    if (ready()) { show(reduce); return; }
+    if (Date.now() - t0 > CAP) { clear(false); return; }
+    setTimeout(tick, 60);
+  }
+  if (!logo) { clear(false); return; }
+  tick();
+})();
